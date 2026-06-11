@@ -1,0 +1,44 @@
+# @package models
+# Full model list: mmcontext checkpoints (old + new approaches, auto-detected)
+# plus external baselines run in containers.
+#
+# mmcontext entries need NO `kind` — the adapter inspects the loaded model and
+# picks the registered-embeddings (old) or VectorStore (new) path automatically.
+# `layer_key` is the obsm key the model consumes (used by both approaches).
+# External tools MUST declare `kind`.
+
+# --- mmcontext models (auto-detected old vs new) ---------------------------
+- source: jo-mengr/mmcontext-pubmedbert-geneformer
+  name: geneformer
+  displayed_name: "Geneformer"
+  text_only: false
+  layer_key: X_geneformer
+
+- source: jo-mengr/mmcontext-pubmedbert-scvi_fm
+  name: scvi_fm
+  displayed_name: "scVI"
+  text_only: false
+  layer_key: X_scvi_fm
+
+- source: jo-mengr/mmcontext-pubmedbert-pca
+  name: pca
+  displayed_name: "PCA"
+  text_only: false
+  layer_key: X_pca
+
+- source: jo-mengr/mmcontext-pubmedbert-cell_sentences
+  name: cell_sentences
+  displayed_name: "Cell Sentences"
+  text_only: true
+  layer_key: null
+
+# --- external baselines (containerised) ------------------------------------
+- source: scsa
+  name: scsa
+  displayed_name: "SCSA"
+  kind: scsa
+
+- source: cellwhisperer
+  name: cellwhisperer
+  displayed_name: "CellWhisperer"
+  kind: cellwhisperer

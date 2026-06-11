@@ -1,0 +1,14 @@
+# @package models
+# Only mmcontext checkpoints (no containers needed). Mix old- and new-approach
+# checkpoints freely; the adapter auto-detects each.
+- source: jo-mengr/mmcontext-pubmedbert-geneformer
+  name: geneformer
+  displayed_name: "Geneformer"
+  text_only: false
+  layer_key: X_geneformer
+
+- source: jo-mengr/mmcontext-pubmedbert-pca
+  name: pca
+  displayed_name: "PCA"
+  text_only: false
+  layer_key: X_pca

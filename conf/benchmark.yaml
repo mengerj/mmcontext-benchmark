@@ -1,0 +1,80 @@
+# Top-level benchmark config. Composes a datasets list and a models list, then
+# runs embed (+ predict) and two-track eval. Override on the CLI, e.g.:
+#   python scripts/run_benchmark.py models=mmcontext_only stage=embed
+defaults:
+  - datasets: default
+  - models: mmcontext_only
+  - _self_
+
+# "all" | "embed" | "eval"
+stage: all
+
+settings:
+  # Output roots.
+  computation_root: /Volumes/sandisk_2tb/dev/mmcontext-benchmark/bench_out/computation # embed + predict outputs (short-term)
+  final_root: ${hydra:runtime.cwd}/bench_out/results # eval metrics (long-term)
+  work_root: /Volumes/sandisk_2tb/dev/mmcontext-benchmark/work # intermediate files (scratch)
+  adata_cache: /Volumes/sandisk_2tb/dev/mmcontext-benchmark/data/adata_cache
+  hf_cache: /Volumes/sandisk_2tb/dev/mmcontext-benchmark/data/hf_cache
+  output_format: parquet # parquet | csv
+  store_slurm_id: true
+
+  # Write subset.h5ad with obs labels only (drop X/obsm/layers). Big RAM + disk
+  # win; eval only needs obs + embeddings.parquet. Set false to keep full X.
+  slim_subset: true
+
+  # Skip whole adapter kinds without editing the model list. Handy to run the
+  # full grid but skip container-backed externals while iterating, e.g.:
+  #   python scripts/run_benchmark.py +settings.skip_kinds=[scsa,cellwhisperer]
+  skip_kinds: []
+
+  # Container execution for external tools (kind -> image / .sif).
+  container:
+    engine: docker # docker | apptainer | singularity
+    gpus: all # docker GPU flag; apptainer uses --nv
+    build_context: ${hydra:runtime.cwd}
+    images:
+      scsa: mmcontext-bench/scsa:latest
+      cellwhisperer: mmcontext-bench/cellwhisperer:latest
+      calmate: mmcontext-bench/calmate:latest
+
+  # SCSA parameters (forwarded into the SCSA container).
+  scsa:
+    cluster_col: louvain
+    resolution: 1.0
+    n_top_genes: 2000
+    foldchange: 1.5
+    pvalue: 0.01
+    species: Human
+    tissue: All
+    gensymbol: true
+    harmonize: true # map SCSA + true labels to Cell Ontology via the calmate container
+    # Persistent calmate mapping store (survives across runs; holds your reviews).
+    # Put this on the same drive as the other heavy caches.
+    calmate_store_dir: ${hydra:runtime.cwd}/data/calmate
+
+embed:
+  seed: 42
+  n_rows: 100_000
+  batch_size: 128
+  num_workers: 0
+  overwrite: false
+
+eval:
+  suite: ["LabelSimilarity"] # classification focus; scIB dropped (legacy)
+  collect:
+    output_dir: ${hydra:runtime.cwd}/bench_out/results/collected
+    metrics:
+      - "LabelSimilarity/balanced_accuracy"
+      - "LabelSimilarity/accuracy"
+      - "LabelSimilarity/macro_f1"
+      - "LabelSimilarity/mean_auc"
+      - "LabelSimilarity/mrr"
+      - "LabelSimilarity/topk_accuracy@1"
+      - "LabelSimilarity/topk_accuracy@3"
+      - "LabelSimilarity/topk_accuracy@5"
+      - "LabelSimilarity/random_baseline_accuracy"
+
+hydra:
+  run:
+    dir: ${hydra:runtime.cwd}/bench_out/runs/${now:%Y-%m-%d}/${now:%H-%M-%S}
